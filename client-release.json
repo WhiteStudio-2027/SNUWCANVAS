@@ -2,7 +2,7 @@
   "version": "v0.3.2",
   "min_client_version": "v0.3.0",
   "release_epoch": 2,
-  "sha256": "7f49d3a6d8d9ad01508f4033279c0fdab0344a895ce90eda6a1b12739e1f8084",
-  "size": 38546628,
-  "notes": "SNUWCANVAS 클라이언트 업데이트"
+  "sha256": "98a20cf68d46d1df1384b2e16061e2f453dc8581be56c4a214c3f6a4373d3684",
+  "size": 39033005,
+  "notes": "품질·속도 모드, 선택 이미지 보정·확대, 상세 실행 기록과 채널 복구"
 }

@@ -1,5 +1,37 @@
 // App members: everyday controls first; technical controls stay reachable in Details.
 int detailSection=0;
+void finishSelectedImage(){
+ if(welcome||repairActive||auditionRunning||promptComposing)throw std::runtime_error("현재 작업을 마친 뒤 이미지를 완성하세요.");
+ save();auto cfg=store->settings;auto state=store->state;
+ if(selected.empty()||!preview||!imageW||!imageH||!localImageVisible(cfg,selected))throw std::runtime_error("갤러리에서 원본 이미지를 선택하고 미리보기를 기다리세요.");
+ if(str(cfg,"content_mode","standard")!="hardcore"&&imageIsHardcore(cfg,selected))throw std::runtime_error("현재 모드에서 사용할 수 없는 이미지입니다.");
+ auto method=str(cfg,"_finish_mode","확대만");
+ auto metaFile=imageMetadataPath(selected);bool restored=false;
+ if(fs::is_regular_file(metaFile)){
+  if(fs::file_size(metaFile)>4*1024*1024)throw std::runtime_error("원본 생성 정보 파일이 너무 큽니다.");
+  auto meta=json::parse(readFile(metaFile));auto source=meta.value("settings",json::object());
+  if(str(source,"content_mode","standard")!=str(cfg,"content_mode","standard"))throw std::runtime_error("원본 이미지와 현재 모드를 확인하세요.");
+  if(!source.empty()){
+   if(modelId(source)!="sdxl"&&modelId(source)!="illustrious")throw std::runtime_error("선택 이미지 완성은 SDXL 계열에서 지원합니다.");
+   for(auto key:{"workflow_profile","checkpoint","vae","lora","lora_strength","lora_clip_strength","clip_skip"})if(source.contains(key))cfg[key]=source[key];
+   applyPanelSnapshot(state,panelSnapshot(meta));restored=true;
+  }
+ }
+ if(modelId(cfg)!="sdxl"&&modelId(cfg)!="illustrious")throw std::runtime_error("SDXL 계열 모델을 선택하세요.");
+ if(method!="확대만"&&!restored)throw std::runtime_error("원본 생성 정보가 없는 이미지는 확대만 지원합니다.");
+ if(method=="분할 보정 + 확대"&&!capabilities.value("finishing",json::object()).value("tiled_upscale",false))throw std::runtime_error("서버에 Ultimate SD Upscale을 설치하고 모델 목록을 새로고침하세요.");
+ if(str(cfg,"detailer_enabled")=="켜기"&&!capabilities.value("finishing",json::object()).value("face_detailer",false))throw std::runtime_error("서버에 Impact Pack·Subpack과 얼굴 검출 모델을 설치하세요.");
+ cfg["_finish_request"]=method=="확대만"?"upscale":method=="분할 보정 + 확대"?"tiled":"refine";
+ cfg["initial_image"]=utf8(selected.wstring());cfg["width"]=std::to_string((imageW+7)/8*8);cfg["height"]=std::to_string((imageH+7)/8*8);
+ cfg["count"]="1";cfg["hires_enabled"]="켜기";cfg["consistency_enabled"]=false;cfg["learn_preferences"]=false;cfg["enhance"]=false;
+ cfg["creator_name"]=str(accountProfile,"nickname",str(accountProfile,"email","User"));
+ cfg["channel_id"]=store->active;cfg["channel_name"]=str(store->current(),"name");
+ state["project"]["references"]=json::array();state.erase("_entity_expectations");
+ if(method=="확대만")state["drafts"]={{"prompt","image upscale"}};
+ validate(cfg);if(!localOutputAllowed(cfg,fs::path(wide(str(cfg,"output")))))throw std::runtime_error("저장 폴더를 확인하세요.");
+ engine->enqueue({store->active,id(),cfg,state,false});status=L"선택 이미지 완성을 예약했습니다. 원본은 보존됩니다.";
+ InvalidateRect(hwnd,nullptr,FALSE);
+}
 std::wstring referenceRoleLabel(const std::string& role)const{return role=="clothing"?L"의상":role=="style"?L"화풍":role=="pose"?L"포즈":L"캐릭터";}
 std::string referenceRoleId(const std::wstring& label)const{return label==L"의상"?"clothing":label==L"화풍"?"style":label==L"포즈"?"pose":label==L"캐릭터"?"character":utf8(label);}
 void editReferenceTiming(){auto& refs=store->state["project"]["references"];if(refIndex<0||refIndex>=int(refs.size()))throw std::runtime_error("참조 화면에서 이미지를 먼저 선택하세요.");auto value=inputBox(hwnd,L"선택한 참조의 적용 구간 (0~1)",wide(str(refs[refIndex],"end","0.8")));if(value.empty())return;size_t used=0;double end=std::stod(value,&used);if(used!=value.size()||!std::isfinite(end)||end<0||end>1)throw std::runtime_error("0~1 사이 숫자를 입력하세요.");refs[refIndex]["end"]=end;store->save();status=L"선택한 참조의 적용 구간을 저장했습니다.";}
