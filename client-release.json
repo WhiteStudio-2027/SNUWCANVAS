@@ -2,7 +2,7 @@
   "version": "v0.3.2",
   "min_client_version": "v0.3.0",
   "release_epoch": 2,
-  "sha256": "0ee58ff4caec196c02909ae9762627790e02b25f6e7d7f7c97711047cf202f14",
-  "size": 39102145,
-  "notes": "모델 관리기에 보정 도구 설치·진행 기록·안전한 엔진 재시작 추가"
+  "sha256": "2f9ac58ac5138c4c568c93ae8479f1b7c737474b6b0e75cff9d3b090ba8e7f3b",
+  "size": 39115008,
+  "notes": "Anima·SnapRef 모델 선택·참조 설정·자동 설치와 실행 중 빌드 업데이트 오류 수정"
 }

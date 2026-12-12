@@ -79,6 +79,11 @@ try {
         $applied = $true
     } catch {
         $failure = $_.Exception
+        # PowerShell wraps .NET file errors in MethodInvocationException.
+        # Inspect the underlying IO error so a locked running EXE is staged.
+        while ($failure -is [System.Management.Automation.MethodInvocationException] -and $failure.InnerException) {
+            $failure = $failure.InnerException
+        }
         $running = $false
         try { $running = [bool](Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $target }) } catch { $running = $false }
         $inUse = ($failure -is [System.IO.IOException] -or $failure -is [System.UnauthorizedAccessException]) -and ($running -or (($failure.HResult -band 0xFFFF) -in 32, 33))
