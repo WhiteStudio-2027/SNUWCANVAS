@@ -55,6 +55,8 @@ void paintFriendlyPrompt(Rect c){
  if(promptNegativeOpen()){auto negative=promptNegativeRect();label(L"제외할 내용",{negative.x-4,negative.y-25,negative.w,20},false,0xb0b0b7,11);renderer.box({negative.x-6,negative.y-5,negative.w+12,negative.h+10},0x161617,0x333338,7);}
 }
 std::vector<std::pair<std::string,std::wstring>> friendlySettingsList()const{
+ if(page==4&&modelId(store->settings)=="anima"&&detailSection==2)return {{"diffusion_model",L"Anima 모델"},{"text_encoder",L"텍스트 인코더"},{"vae",L"VAE"}};
+ if(page==4&&modelId(store->settings)=="anima"&&detailSection==3)return {{"snapref_mode",L"참조 모드"},{"snapref_strength",L"참조 강도 (0~2)"},{"snapref_fidelity",L"외형 유지 (0~1)"},{"snapref_megapixels",L"참조 크기 (MP)"},{"initial_image",L"시작 이미지 파일"}};
  if(page==2)return {{"width",L"이미지 너비"},{"height",L"이미지 높이"},{"count",L"만들 장수"}};
  if(page!=4)return {};
  if(detailSection==1)return {{"steps",L"생성 단계 (Steps)"},{"cfg",L"설명 반영 (CFG)"},{"sampler",L"샘플러"},{"scheduler",L"스케줄러"},{"denoise",L"원본 변경 강도"}};

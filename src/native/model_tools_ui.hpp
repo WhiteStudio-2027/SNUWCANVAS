@@ -26,8 +26,8 @@ void toolsInstall(const json& item){
  if(!modelsAdmin())throw std::runtime_error("관리자 또는 개발자 계정으로 설치하세요.");
  std::wstring text=wide(str(item,"title"))+L"을 서버에 설치합니다.\n라이선스: ";
  for(auto& value:item.value("licenses",json::array()))text+=wide(value.get<std::string>())+L" ";
- text+=L"\n\n진행 중인 작업이 끝난 뒤 설치하며 새 생성 요청은 잠시 제한됩니다.\n기존 모델·패키지는 보존합니다. 계속할까요?";
- if(MessageBoxW(hwnd,text.c_str(),L"보정 도구 설치",MB_YESNO|MB_ICONINFORMATION)!=IDYES)return;
+ if(str(item,"id")=="anima_snapref")text+=L"\n비상업용 라이선스입니다. 개인·비상업용으로만 사용하세요.";text+=L"\n\n진행 중인 작업이 끝난 뒤 설치하며 새 생성 요청은 잠시 제한됩니다.\n기존 모델·패키지는 보존합니다. 계속할까요?";
+ if(MessageBoxW(hwnd,text.c_str(),L"모델·도구 설치",MB_YESNO|MB_ICONINFORMATION)!=IDYES)return;
  modelRequest("tools_install","POST","/api/models/tools/"+str(item,"id")+"/install",{{"accept_licenses",true},{"restart_when_idle",true}});
 }
 void toolsReply(const json& data){
@@ -36,7 +36,7 @@ void toolsReply(const json& data){
  modelPollFailed=false;
  if(str(data,"action")=="tools_status"){
   auto body=data.value("reply",json::object());
-  if(!body.contains("tools")||!body["tools"].is_array()||body["tools"].size()>3){modelMessage=L"서버 응답을 확인하지 못했습니다.";modelPollFailed=true;return;}
+  if(!body.contains("tools")||!body["tools"].is_array()||body["tools"].size()>16){modelMessage=L"서버 응답을 확인하지 못했습니다.";modelPollFailed=true;return;}
   auto previousJob=modelToolsData.value("job",json());bool wasCompleted=previousJob.is_object()&&str(previousJob,"state")=="completed";modelToolsData=body;modelMessage=flag(body,"configured")?L"":toolError(str(body,"reason"));
   auto currentJob=body.value("job",json());if(currentJob.is_object()&&str(currentJob,"state")=="completed"&&!wasCompleted){inventoryNext=0;capabilitiesRequest();}
  }else{modelMessage=L"요청을 접수했습니다.";modelNextPoll=0;}
