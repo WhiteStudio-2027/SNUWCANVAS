@@ -2,7 +2,7 @@
   "version": "v0.3.2",
   "min_client_version": "v0.3.0",
   "release_epoch": 2,
-  "sha256": "2f9ac58ac5138c4c568c93ae8479f1b7c737474b6b0e75cff9d3b090ba8e7f3b",
-  "size": 39115008,
-  "notes": "Anima·SnapRef 모델 선택·참조 설정·자동 설치와 실행 중 빌드 업데이트 오류 수정"
+  "sha256": "3d147970c75ead1356c4a7f3b17707c30eb93432f645d523589247688edba7bd",
+  "size": 39116592,
+  "notes": "Anima 엔진 선택과 SnapRef 참조 옵션 분리, 기존 SDXL·저장 설정 유지"
 }
