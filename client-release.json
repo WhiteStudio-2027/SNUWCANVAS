@@ -2,7 +2,7 @@
   "version": "v0.3.2",
   "min_client_version": "v0.3.0",
   "release_epoch": 2,
-  "sha256": "3d147970c75ead1356c4a7f3b17707c30eb93432f645d523589247688edba7bd",
+  "sha256": "a0a73121225807bce0fc318441bb186b0001d6292e0e529748cee0bf4999f52e",
   "size": 39116592,
-  "notes": "Anima 엔진 선택과 SnapRef 참조 옵션 분리, 기존 SDXL·저장 설정 유지"
+  "notes": "하드코어 전체 붉은 테마 제거, 생성 버튼 포인트와 모드 경고 표시"
 }
