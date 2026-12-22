@@ -1,5 +1,20 @@
 // App members: everyday controls first; technical controls stay reachable in Details.
 int detailSection=0;
+void removeSelectedBackground(){
+ if(welcome||repairActive||auditionRunning||promptComposing)throw std::runtime_error("현재 작업을 마친 뒤 배경을 제거하세요.");
+ save();if(selected.empty()||!localImageVisible(store->settings,selected))throw std::runtime_error("현재 계정의 갤러리 이미지를 선택하세요.");
+ if(!hardcore()&&imageIsHardcore(store->settings,selected))throw std::runtime_error("현재 모드에서 처리할 수 없는 이미지입니다.");
+ auto cfg=store->settings,state=store->state;cfg["_remove_background"]=true;cfg["background_source"]=utf8(selected.wstring());cfg["count"]="1";cfg["seed"]="-1";
+ try{auto seed=imageRecordedSeed(json::parse(readReferenceBytes(imageMetadataPath(selected),4*1024*1024)));if(seed)cfg["seed"]=*seed;}catch(...){}
+ cfg["channel_id"]=store->active;cfg["channel_name"]=str(store->current(),"name");cfg["creator_name"]=str(accountProfile,"nickname",str(accountProfile,"email","User"));
+ auto folderKey=projectFolder(store->doc,store->current());for(auto& folder:store->doc["folders"])if(str(folder,"id")==folderKey)cfg["folder_name"]=str(folder,"name");state.erase("_entity_expectations");
+ engine->enqueue({store->active,id(),cfg,state,false});status=L"배경 제거 예약 · 원본은 유지됩니다.";InvalidateRect(hwnd,nullptr,FALSE);
+}
+void imageContextMenu(){
+ HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,L"배경 제거 · 새 PNG 저장");POINT p;GetCursorPos(&p);
+ int choice=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,hwnd,nullptr);DestroyMenu(menu);
+ if(choice==1){try{removeSelectedBackground();}catch(const std::exception& e){error(e);}}
+}
 void setGenerationSeed(const std::string& value){save();store->settings["seed"]=value;store->save();rebuild(false);status=L"시드: "+wide(value);}
 void useSelectedImageSeed(){
  save();
@@ -16,8 +31,10 @@ void generationSeedMenu(){
  HMENU menu=CreatePopupMenu();
  AppendMenuW(menu,MF_STRING|(selected.empty()?MF_GRAYED:0),1,L"선택 이미지 시드 가져오기");
  AppendMenuW(menu,MF_STRING,2,L"무작위 (-1)");
+ AppendMenuW(menu,MF_STRING|(seedBusy?MF_GRAYED:0),3,L"시드 후보 추천");
+ AppendMenuW(menu,MF_STRING|(seedChoices.empty()?MF_GRAYED:0),4,L"추천 후보 선택");
  POINT p;GetCursorPos(&p);int choice=TrackPopupMenu(menu,TPM_RETURNCMD,p.x,p.y,0,hwnd,nullptr);DestroyMenu(menu);
- if(choice==1)useSelectedImageSeed();else if(choice==2)setGenerationSeed("-1");
+ if(choice==1)useSelectedImageSeed();else if(choice==2)setGenerationSeed("-1");else if(choice==3)startSeedRecommendations();else if(choice==4)chooseRecommendedSeed();
 }
 void finishSelectedImage(){
  if(welcome||repairActive||auditionRunning||promptComposing)throw std::runtime_error("현재 작업을 마친 뒤 이미지를 완성하세요.");
