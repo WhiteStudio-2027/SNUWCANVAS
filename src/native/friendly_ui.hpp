@@ -1,5 +1,24 @@
 // App members: everyday controls first; technical controls stay reachable in Details.
 int detailSection=0;
+void setGenerationSeed(const std::string& value){save();store->settings["seed"]=value;store->save();rebuild(false);status=L"시드: "+wide(value);}
+void useSelectedImageSeed(){
+ save();
+ if(selected.empty()||!localImageVisible(store->settings,selected))throw std::runtime_error("갤러리에서 이미지를 먼저 선택하세요.");
+ auto path=imageMetadataPath(selected);
+ if(!fs::is_regular_file(path)||fs::file_size(path)>4*1024*1024)throw std::runtime_error("이 이미지에는 가져올 수 있는 시드 기록이 없습니다.");
+ json metadata;
+ try{metadata=json::parse(readReferenceBytes(path,4*1024*1024));}catch(const json::exception&){throw std::runtime_error("이미지의 생성 기록을 읽을 수 없습니다.");}
+ auto seed=imageRecordedSeed(metadata);
+ if(!seed)throw std::runtime_error("실제 생성 시드가 기록되어 있지 않습니다. 무작위(-1) 설정만으로는 복원할 수 없습니다.");
+ setGenerationSeed(*seed);
+}
+void generationSeedMenu(){
+ HMENU menu=CreatePopupMenu();
+ AppendMenuW(menu,MF_STRING|(selected.empty()?MF_GRAYED:0),1,L"선택 이미지 시드 가져오기");
+ AppendMenuW(menu,MF_STRING,2,L"무작위 (-1)");
+ POINT p;GetCursorPos(&p);int choice=TrackPopupMenu(menu,TPM_RETURNCMD,p.x,p.y,0,hwnd,nullptr);DestroyMenu(menu);
+ if(choice==1)useSelectedImageSeed();else if(choice==2)setGenerationSeed("-1");
+}
 void finishSelectedImage(){
  if(welcome||repairActive||auditionRunning||promptComposing)throw std::runtime_error("현재 작업을 마친 뒤 이미지를 완성하세요.");
  save();auto cfg=store->settings;auto state=store->state;
