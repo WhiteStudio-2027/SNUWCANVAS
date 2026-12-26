@@ -5,17 +5,17 @@ std::vector<Com<ID2D1Bitmap>> welcomePanorama;
 json welcomePanoramaEntries=json::array();size_t welcomePanoramaCursor=0;
 bool welcomePersonalPanorama=false,welcomePanoramaPaused=false,welcomeMotionPreferenceLoaded=false,welcomeSystemMotion=true;
 double welcomePanoramaLast=0,welcomePanoramaSeconds=0;bool welcomePanoramaTimer=false;
-static constexpr double panoramaSpeed=30.;
+static constexpr double panoramaSpeed=40.;bool welcomeOffsetSeeded=false;
 double panoramaNowSeconds()const{return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();}
 void updateWelcomeTimer(bool needed){if(!hwnd)return;if(needed&&!welcomePanoramaTimer)welcomePanoramaTimer=SetTimer(hwnd,5,16,nullptr)!=0;else if(!needed&&welcomePanoramaTimer){KillTimer(hwnd,5);welcomePanoramaTimer=false;}}
 void advanceWelcomePanorama(double now,bool moving){if(moving&&welcomePanoramaLast>0)welcomePanoramaSeconds+=std::max(0.,now-welcomePanoramaLast);welcomePanoramaLast=now;}
-void resetWelcomeGraphics(){welcomeBackground.Reset();welcomeLogo.Reset();welcomePanorama.clear();welcomePanoramaEntries=json::array();welcomePanoramaCursor=0;welcomeBackgroundChecked=false;welcomePanoramaLast=0;updateWelcomeTimer(false);}
+void resetWelcomeGraphics(){welcomeBackground.Reset();welcomeLogo.Reset();welcomePanorama.clear();welcomePanoramaEntries=json::array();welcomePanoramaCursor=0;welcomeBackgroundChecked=false;welcomePanoramaLast=0;welcomeOffsetSeeded=false;updateWelcomeTimer(false);}
 bool welcomeMotionAllowed(){if(!welcomeMotionPreferenceLoaded){BOOL enabled=TRUE;SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0);welcomeSystemMotion=enabled!=FALSE;welcomeMotionPreferenceLoaded=true;}return welcomeSystemMotion&&!welcomePanoramaPaused;}
 double panoramaOffsetFor(double seconds,double cycle)const{return cycle>0?std::fmod(std::max(0.,seconds)*panoramaSpeed,cycle):0.;}
 void loadApprovedWelcomeBackground(){
  try{
   auto bytes=[](int key,DWORD limit){auto resource=FindResourceW(nullptr,MAKEINTRESOURCEW(key),RT_RCDATA);if(!resource)return std::string{};auto size=SizeofResource(nullptr,resource);if(!size||size>limit)return std::string{};auto data=LockResource(LoadResource(nullptr,resource));return data?std::string(static_cast<const char*>(data),size):std::string{};};
-  if(!welcomeBackgroundChecked){welcomeBackgroundChecked=true;auto manifest=json::parse(bytes(205,65536));if(!manifest.is_object()||manifest.value("schema",0)!=1||str(manifest,"motion")!="horizontal_loop"||!manifest.contains("entries")||!manifest["entries"].is_array()||manifest["entries"].size()>16)return;welcomePersonalPanorama=flag(manifest,"personal_background");welcomePanoramaEntries=manifest["entries"];}
+  if(!welcomeBackgroundChecked){welcomeBackgroundChecked=true;auto manifest=json::parse(bytes(205,65536));if(!manifest.is_object()||manifest.value("schema",0)!=1||str(manifest,"motion")!="horizontal_loop"||!manifest.contains("entries")||!manifest["entries"].is_array()||manifest["entries"].size()>16)return;welcomePersonalPanorama=flag(manifest,"personal_background");{std::vector<json> order(manifest["entries"].begin(),manifest["entries"].end());std::mt19937 rng{std::random_device{}()};std::shuffle(order.begin(),order.end(),rng);welcomePanoramaEntries=json::array();for(auto& item:order)welcomePanoramaEntries.push_back(item);}}
   // Decode at most one image per frame; keep already loaded textures for drawing.
   if(welcomePanoramaCursor<welcomePanoramaEntries.size()){
    const auto& entry=welcomePanoramaEntries[welcomePanoramaCursor++];
@@ -29,10 +29,10 @@ void loadApprovedWelcomeBackground(){
  }catch(...){/* A bad entry is omitted; valid loaded images remain available. */}
 }
 void paintWelcomePanorama(){
- loadApprovedWelcomeBackground();double cycle=0;for(auto& bitmap:welcomePanorama){auto size=bitmap->GetSize();cycle+=height*size.width/size.height;}
+ loadApprovedWelcomeBackground();float tileH=std::max(120.f,height*.80f),vpad=(height-tileH)/2,gap=std::clamp(height*.04f,20.f,48.f);double cycle=0;for(auto& bitmap:welcomePanorama){auto size=bitmap->GetSize();cycle+=tileH*size.width/size.height+gap;}
  bool pending=welcomePanoramaCursor<welcomePanoramaEntries.size();bool moving=welcomeMotionAllowed()&&!pending&&!welcomePanorama.empty();
- advanceWelcomePanorama(panoramaNowSeconds(),moving);
- if(cycle>0){float x=-float(panoramaOffsetFor(welcomePanoramaSeconds,cycle));size_t index=0;while(x<width&&index<1024){auto& bitmap=welcomePanorama[index%welcomePanorama.size()];auto size=bitmap->GetSize();float w=height*size.width/size.height;if(x+w>0)renderer.target->DrawBitmap(bitmap.Get(),D2D1::RectF(x,0,x+w,height),1,D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);x+=w;index++;}}
+ if(moving&&!welcomeOffsetSeeded&&cycle>0){welcomeOffsetSeeded=true;std::mt19937 rng{std::random_device{}()};welcomePanoramaSeconds=std::uniform_real_distribution<double>(0.,cycle/panoramaSpeed)(rng);}advanceWelcomePanorama(panoramaNowSeconds(),moving);
+ if(cycle>0){float x=-float(panoramaOffsetFor(welcomePanoramaSeconds,cycle));size_t index=0;while(x<width&&index<1024){auto& bitmap=welcomePanorama[index%welcomePanorama.size()];auto size=bitmap->GetSize();float w=tileH*size.width/size.height;if(x+w+gap>0)renderer.bitmapCover(bitmap.Get(),{x+gap/2,vpad,w,tileH},16);x+=w+gap;index++;}}
  updateWelcomeTimer(pending||moving);
 }
 HWND navTooltip=nullptr;std::vector<std::wstring> navHintTexts;

@@ -66,6 +66,7 @@ inline constexpr const char* LOCAL_SERVER_URL="http://localhost:8000";
 inline std::mutex serverAccessMutex;inline std::string serverAccessOrigin,serverAccessToken;inline ULONGLONG serverAccessExpires=0;
 inline bool mainServer(const std::string& base){try{return Url(base).host==L"1.240.182.65";}catch(...){return false;}}
 inline std::string serverAccessFor(const std::string& url){std::lock_guard lock(serverAccessMutex);return !serverAccessOrigin.empty()&&GetTickCount64()<serverAccessExpires&&sameOrigin(serverAccessOrigin,url)?serverAccessToken:"";}
+inline ULONGLONG serverAccessMillisLeft(const std::string& url){std::lock_guard lock(serverAccessMutex);if(serverAccessOrigin.empty()||!sameOrigin(serverAccessOrigin,url)||GetTickCount64()>=serverAccessExpires)return 0;return serverAccessExpires-GetTickCount64();}
 inline thread_local const char* networkMode="standard";
 inline thread_local const std::atomic_bool* networkStop=nullptr;
 inline thread_local auto networkDeadline=std::chrono::steady_clock::time_point::max();

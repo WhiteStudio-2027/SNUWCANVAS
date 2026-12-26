@@ -8,7 +8,7 @@ inline std::string serverAccessProof(const std::string& password,const json& cha
  if(salt.size()!=16||identity.size()!=32||nonce.size()!=64||challenge.value("iterations",0)!=600000)throw std::runtime_error("접속 암호 확인 응답 오류");accessUnhex(identity);accessUnhex(nonce);
  BCRYPT_ALG_HANDLE algorithm=nullptr;BCRYPT_HASH_HANDLE hash=nullptr;BYTE key[32]{},digest[32]{};std::string result;std::vector<BYTE> object;
  try{
-  if(BCryptOpenAlgorithmProvider(&algorithm,BCRYPT_SHA256_ALGORITHM,nullptr,BCRYPT_ALG_HANDLE_HMAC_FLAG)<0||BCryptDeriveKeyPBKDF2(algorithm,(PUCHAR)password.data(),ULONG(password.size()),salt.data(),ULONG(salt.size()),600000,key,32,0)<0)throw std::runtime_error("접속 암호 계산 실패");
+  static std::mutex cacheMutex;static std::string cacheTag;static BYTE cacheKey[32];auto tag=sha256(password+std::string(salt.begin(),salt.end()));bool cached=false;{std::lock_guard lock(cacheMutex);if(!cacheTag.empty()&&cacheTag==tag){memcpy(key,cacheKey,32);cached=true;}}if(BCryptOpenAlgorithmProvider(&algorithm,BCRYPT_SHA256_ALGORITHM,nullptr,BCRYPT_ALG_HANDLE_HMAC_FLAG)<0)throw std::runtime_error("접속 암호 계산 실패");if(!cached){if(BCryptDeriveKeyPBKDF2(algorithm,(PUCHAR)password.data(),ULONG(password.size()),salt.data(),ULONG(salt.size()),600000,key,32,0)<0)throw std::runtime_error("접속 암호 계산 실패");std::lock_guard lock(cacheMutex);memcpy(cacheKey,key,32);cacheTag=tag;}
   DWORD size=0,received=0;if(BCryptGetProperty(algorithm,BCRYPT_OBJECT_LENGTH,(PUCHAR)&size,sizeof size,&received,0)<0)throw std::runtime_error("접속 암호 계산 실패");object.resize(size);
   auto message="snuw-main-access-v1:"+identity+":"+nonce;
   if(BCryptCreateHash(algorithm,&hash,object.data(),size,key,32,0)<0||BCryptHashData(hash,(PUCHAR)message.data(),ULONG(message.size()),0)<0||BCryptFinishHash(hash,digest,32,0)<0)throw std::runtime_error("접속 암호 계산 실패");
@@ -34,8 +34,9 @@ inline void rememberServerAccess(const std::string& base,const std::string& pass
  try{atomicWrite(serverAccessStore,std::string((char*)output.pbData,output.cbData));}catch(...){SecureZeroMemory(raw.data(),raw.size());LocalFree(output.pbData);throw;}
  SecureZeroMemory(raw.data(),raw.size());LocalFree(output.pbData);
 }
-inline bool restoreServerAccess(const std::string& base){
- if(!serverAccessFor(base).empty())return true;
+inline bool serverAccessSaved(){return !serverAccessStore.empty()&&fs::exists(serverAccessStore);}
+inline bool restoreServerAccess(const std::string& base,bool force=false){
+ if(!force&&!serverAccessFor(base).empty())return true;
  if(serverAccessStore.empty()||!fs::exists(serverAccessStore))return false;
  std::string raw;json saved;
  try{

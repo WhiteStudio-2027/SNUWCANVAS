@@ -1,6 +1,7 @@
 #include "model_upload_helpers.hpp"
 #include "seed_candidates.hpp"
 #pragma once
+#include <random>
 #include "api.hpp"
 #include "channel_shortcuts.hpp"
 #include "server_sync.hpp"
