@@ -37,7 +37,7 @@ void paintWelcomePanorama(){
 }
 HWND navTooltip=nullptr;std::vector<std::wstring> navHintTexts;
 std::vector<std::pair<int,std::wstring>> navigationPages()const{
- std::vector<std::pair<int,std::wstring>> pages={{0,L"이미지 생성"},{1,L"참조 이미지"},{2,L"크기·품질"},{5,L"이미지 보정·확대"},{16,L"후보 만들기·비교"},{17,L"페이지·컷 구성"},{18,L"좋은 시드 추천"},{3,L"진행 기록"},{9,L"서버 이미지"}};
+ std::vector<std::pair<int,std::wstring>> pages={{0,L"이미지 생성"},{19,L"3D 모델 만들기"},{1,L"참조 이미지"},{2,L"크기·품질"},{5,L"이미지 보정·확대"},{16,L"후보 만들기·비교"},{17,L"페이지·컷 구성"},{18,L"좋은 시드 추천"},{3,L"진행 기록"},{9,L"서버 이미지"}};
  if(modelsSupported())pages.push_back({14,L"모델 추가·관리"});
  if(developer()){pages.push_back({7,L"캐릭터·화풍 일관성"});pages.push_back({8,L"내 이미지로 학습"});pages.push_back({15,L"여러 각도 참조 시트"});pages.push_back({11,L"서버 관리"});}
  pages.push_back({4,L"세부 설정"});return pages;
@@ -87,7 +87,7 @@ void featureIcon(Rect r,int kind,unsigned tint){
   case 51:box(.08f,.3f,.92f,.84f);path({.32f,.3f,.38f,.16f,.62f,.16f,.68f,.3f},false);circle(.5f,.57f,.2f);break; // camera
  }
 }
-int navigationGlyph(int id)const{switch(id){case 0:return 20;case 1:return 21;case 2:return 22;case 3:return 9;case 4:return 2;case 5:return 23;case 7:return 29;case 8:return 30;case 9:return 27;case 11:return 15;case 14:return 28;case 15:return 31;case 16:return 24;case 17:return 25;case 18:return 26;default:return 10;}}
+int navigationGlyph(int id)const{switch(id){case 0:return 20;case 1:return 21;case 2:return 22;case 3:return 9;case 4:return 2;case 5:return 23;case 7:return 29;case 8:return 30;case 9:return 27;case 11:return 15;case 14:return 28;case 15:return 31;case 16:return 24;case 17:return 25;case 18:return 26;case 19:return 42;default:return 10;}}
 void navigationPaint(){
  renderer.box({8,8,48,height-16},0x19191a,0x303033,10);
  auto tile=[&](Rect r,int glyph,bool active,std::function<void()> command){renderer.box(r,active?0x34343b:0x19191a,0,8);icon({r.x+(r.w-16)/2,r.y+(r.h-16)/2,16,16},glyph,active?0xb5c2ff:0x999eaf);buttons.push_back({r,L"",command,false});};

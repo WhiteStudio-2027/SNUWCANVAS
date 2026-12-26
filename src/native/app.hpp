@@ -4,6 +4,7 @@
 #include "api.hpp"
 #include "channel_shortcuts.hpp"
 #include "server_sync.hpp"
+#include "glb_model.hpp"
 #include "entity_prefix.hpp"
 #include "entity_fields.hpp"
 #include "audition.hpp"
@@ -90,7 +91,7 @@ public:
  Rect center()const{return {leftWidth+12,14,centerOpen?std::max(250.f,width-leftWidth-rightWidth-30):44.f,height-28};}
  Rect card()const{auto c=center();return {c.x,(page==10||page==7||(page==4&&detailSection==0))?height-34:height-254,c.w,(page==10||page==7||(page==4&&detailSection==0))?20.f:240.f};}
  void refreshFonts(){if(uiFont)DeleteObject(uiFont);if(codeFont)DeleteObject(codeFont);uiFont=CreateFontW(-int(13*dpi),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Noto Sans KR");codeFont=CreateFontW(-int(13*dpi),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,FIXED_PITCH,L"Google Sans Code");}
- void init(HWND w){hwnd=w;loadWorkspace();welcome=accountProfile.empty();dpi=GetDpiForWindow(w)/96.f;refreshFonts();auto& state=store->state;page=std::clamp(state.value("main_tab",0),0,15);if(page==6||page==12)page=0;promptTab=std::clamp(state.value("prompt_tab",0),0,5);rebuild(false);scan();SetTimer(hwnd,1,80,nullptr);SetTimer(hwnd,2,5000,nullptr);}
+ void init(HWND w){hwnd=w;DragAcceptFiles(w,TRUE);loadWorkspace();welcome=accountProfile.empty();dpi=GetDpiForWindow(w)/96.f;refreshFonts();auto& state=store->state;page=std::clamp(state.value("main_tab",0),0,15);if(page==6||page==12)page=0;promptTab=std::clamp(state.value("prompt_tab",0),0,5);rebuild(false);scan();SetTimer(hwnd,1,80,nullptr);SetTimer(hwnd,2,5000,nullptr);}
  bool progressTimer=false;
  void updateProgressTimer(bool needed){if(!hwnd)return;if(needed&&!progressTimer)progressTimer=SetTimer(hwnd,6,16,nullptr)!=0;else if(!needed&&progressTimer){KillTimer(hwnd,6);progressTimer=false;}}
  std::map<unsigned long long,float> anim;ULONGLONG animEnd=0;float animDt=16;bool animPending=false,animActive=false;
@@ -135,7 +136,7 @@ public:
  void rebuild(bool doSync=true){if(page==6||page==12||(page==14&&!modelsSupported()))page=0;if(developerView>4){developerView=0;developerOffset=0;developerRows=json::array();}if(promptComposing){promptRebuildPending=true;return;}if(doSync)sync();renderer.hardcore=false;if(inputBrush){DeleteObject(inputBrush);inputBrush=CreateSolidBrush(inputBg());}if(hwnd){RemovePropW(hwnd,L"SnuwHardcore");}binding=true;clearControls();if(welcome){buttons.clear();browser={};previewRect={};binding=false;InvalidateRect(hwnd,nullptr,FALSE);return;}if((page==7||page==8||page==11||page==15)&&!developer())page=0;applyModelSettings(store->settings);fitWorkspace();auto c=center(),g=card();
   projectSearch=control(L"EDIT",L"",ES_AUTOHSCROLL,901);SendMessageW(projectSearch,EM_SETCUEBANNER,TRUE,(LPARAM)L"프로젝트 검색");place(projectSearch,{78,59,std::max(1.f,leftWidth-92),26});ShowWindow(projectSearch,projectsOpen?SW_SHOW:SW_HIDE);
   imageSearch=control(L"EDIT",L"",ES_AUTOHSCROLL,902);SendMessageW(imageSearch,EM_SETCUEBANNER,TRUE,(LPARAM)L"이미지 검색");place(imageSearch,{width-rightWidth+206,58,std::max(40.f,rightWidth-232),26});
-  if(!centerOpen||page==16||page==17){binding=false;updateNavigationTips();InvalidateRect(hwnd,nullptr,FALSE);return;}if(page==13){accountControls(c);binding=false;updateNavigationTips();InvalidateRect(hwnd,nullptr,FALSE);return;}if(page==14){modelsControls(c);binding=false;updateNavigationTips();InvalidateRect(hwnd,nullptr,FALSE);return;}float modelW=g.w-24,part=(g.w-32)/2;if(page!=10&&page!=11&&page!=7&&!(page==4&&detailSection==0)){field("workflow_profile",L"생성 모델",{g.x+12,g.y+48,modelW,27},{L"기존 SDXL",L"애니 · Illustrious XL",L"애니 · Anima",L"문장·실사 · FLUX 빠르게",L"문장·실사 · FLUX 고품질",L"픽셀아트"});if(modelId(store->settings)=="pixel_art"){field("pixel_width",L"픽셀 너비",{g.x+12,g.y+94,part,27},{L"16",L"32",L"48",L"64",L"96",L"128",L"192",L"256"});field("pixel_height",L"픽셀 높이",{g.x+20+part,g.y+94,part,27},{L"16",L"32",L"48",L"64",L"96",L"128",L"192",L"256"});}else{if(page!=0)field("genre",L"스타일",{g.x+12,g.y+94,part,27},{L"애니",L"실사",L"사용자 지정"});field("render_mode",L"품질 / 속도",page==0?Rect{g.x+12,g.y+94,g.w-108,27}:Rect{g.x+20+part,g.y+94,part,27},{L"빠르게",L"기본",L"고품질",L"사용자 지정"});}}
+  if(!centerOpen||page==16||page==17||page==19){binding=false;updateNavigationTips();InvalidateRect(hwnd,nullptr,FALSE);return;}if(page==13){accountControls(c);binding=false;updateNavigationTips();InvalidateRect(hwnd,nullptr,FALSE);return;}if(page==14){modelsControls(c);binding=false;updateNavigationTips();InvalidateRect(hwnd,nullptr,FALSE);return;}float modelW=g.w-24,part=(g.w-32)/2;if(page!=10&&page!=11&&page!=7&&!(page==4&&detailSection==0)){field("workflow_profile",L"생성 모델",{g.x+12,g.y+48,modelW,27},{L"기존 SDXL",L"애니 · Illustrious XL",L"애니 · Anima",L"문장·실사 · FLUX 빠르게",L"문장·실사 · FLUX 고품질",L"픽셀아트"});if(modelId(store->settings)=="pixel_art"){field("pixel_width",L"픽셀 너비",{g.x+12,g.y+94,part,27},{L"16",L"32",L"48",L"64",L"96",L"128",L"192",L"256"});field("pixel_height",L"픽셀 높이",{g.x+20+part,g.y+94,part,27},{L"16",L"32",L"48",L"64",L"96",L"128",L"192",L"256"});}else{if(page!=0)field("genre",L"스타일",{g.x+12,g.y+94,part,27},{L"애니",L"실사",L"사용자 지정"});field("render_mode",L"품질 / 속도",page==0?Rect{g.x+12,g.y+94,g.w-108,27}:Rect{g.x+20+part,g.y+94,part,27},{L"빠르게",L"기본",L"고품질",L"사용자 지정"});}}
   if(page==0)field("seed",L"시드 (-1: 무작위)",{g.x+80,g.y+5,std::max(40.f,g.w-296),27});
   if(page==0)field("count",L"장수",{g.x+g.w-76,g.y+(modelId(store->settings)=="pixel_art"?124:94),64,27});
   float y=90;formArea=settingsFormArea(c,g);
@@ -208,6 +209,7 @@ public:
 #include "settings_ui.hpp"
 #include "background_run.hpp"
 #include "sync_ui.hpp"
+#include "print3d_ui.hpp"
 #include "developer_ui.hpp"
 #include "model_hints.hpp"
 #include "model_manager.hpp"
