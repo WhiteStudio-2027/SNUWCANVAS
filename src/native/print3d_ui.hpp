@@ -79,7 +79,7 @@ void print3dPage(Rect c){
  y+=settings.h+12;
  // 만들기
  {bool busy=printSubmitting;bool ready=!printInput.empty()&&!busy;Rect go{x,y,w,44};button(go,busy?L"보내는 중…":L"3D 모델 만들기",[this]{printSubmit();},true,ready,14);y+=54;
-  std::wstring estimate=printDetail()==512?L"예상 시간: 약 1~2분 (RTX 3060 기준)":printDetail()==1024?L"예상 시간: 약 4분 (RTX 3060 기준)":L"예상 시간: 약 8분 이상 (RTX 3060 기준)";label(estimate,{x+4,y,w-8,20},false,0x7a7a85,11);y+=22;
+  std::wstring estimate=printDetail()==512?L"예상 시간: 약 2분 (RTX 3060 기준)":printDetail()==1024?L"예상 시간: 약 7분 (RTX 3060 기준)":L"예상 시간: 10분 이상 (RTX 3060 기준)";label(estimate,{x+4,y,w-8,20},false,0x7a7a85,11);y+=22;
   size_t waiting=0;for(auto& j:printJobs)if(j.state=="queued"||j.state=="running")waiting++;if(waiting)label(L"진행 중인 작업 "+std::to_wstring(waiting)+L"개 · 한 번에 하나씩 처리합니다",{x+4,y,w-8,20},false,0xb0b0b7,11);y+=22;
   if(!printNote.empty())label(printNote,{x+4,y,w-8,40},false,0xd0c090,11);}
 }

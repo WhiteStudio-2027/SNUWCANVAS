@@ -88,4 +88,10 @@ inline int welcomePreview(const fs::path& folder){try{
  bool clean=render(true)==render(false);ReleaseDC(window,screen);DestroyWindow(window);if(!clean)throw std::runtime_error("disabled login field stacks old text");
  atomicWrite(folder/"welcome-result.json",json{{"ok",true},{"images",app.welcomePanorama.size()},{"login_field_clean",true}}.dump(2));return 0;
  }catch(const std::exception& e){atomicWrite(folder/"welcome-result.json",json{{"ok",false},{"error",e.what()}}.dump(2));return 1;}}
+// GLB 파일을 네 방향에서 그려 PNG 로 저장한다 (--glb-render <glb> <png>)
+inline int glbRender(const fs::path& model,const fs::path& out){try{
+ CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);Mesh3D mesh;std::string error;if(!loadGlb(readFile(model),mesh,error))throw std::runtime_error(error);
+ const int S=420;std::vector<uint8_t> sheet(size_t(S)*4*S*4,0);for(int v=0;v<4;v++){std::vector<uint8_t> px;renderMesh(mesh,float(v)*1.5707963f,.15f,1.f,S,S,px);for(int y=0;y<S;y++)for(int x=0;x<S;x++){auto* d=&sheet[(size_t(y)*S*4+v*S+x)*4];const uint8_t* s=&px[(size_t(y)*S+x)*4];if(s[3]){memcpy(d,s,4);}else{d[0]=d[1]=d[2]=40;d[3]=255;}}}
+ Com<IWICImagingFactory> wic;check(CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&wic)),"wic");Com<IWICStream> stream;wic->CreateStream(&stream);check(stream->InitializeFromFilename(out.wstring().c_str(),GENERIC_WRITE),"stream");Com<IWICBitmapEncoder> encoder;wic->CreateEncoder(GUID_ContainerFormatPng,nullptr,&encoder);encoder->Initialize(stream.Get(),WICBitmapEncoderNoCache);Com<IWICBitmapFrameEncode> frame;Com<IPropertyBag2> props;encoder->CreateNewFrame(&frame,&props);frame->Initialize(props.Get());frame->SetSize(S*4,S);WICPixelFormatGUID format=GUID_WICPixelFormat32bppBGRA;frame->SetPixelFormat(&format);frame->WritePixels(S,S*4*4,UINT(sheet.size()),sheet.data());frame->Commit();encoder->Commit();return 0;
+ }catch(const std::exception& e){atomicWrite(out.wstring()+L".error.txt",e.what());return 1;}}
 }
