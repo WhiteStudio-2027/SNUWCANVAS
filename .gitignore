@@ -18,3 +18,4 @@ __pycache__/
 !.env.example
 
 /src/native/foundation_generated.hpp
+/ui/node_modules/

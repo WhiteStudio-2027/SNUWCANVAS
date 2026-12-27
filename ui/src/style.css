@@ -1,0 +1,53 @@
+:root { color-scheme: dark; font: 12px/1.5 'Noto Sans KR', 'Malgun Gothic', sans-serif; color: #e5e5e7; background: #111; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; overflow: hidden; user-select: none; }
+main { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr) minmax(210px, 280px); gap: 8px; height: 100%; padding: 8px 8px 8px 4px; }
+.panel { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 14px; background: #19191a; border: 1px solid #303033; border-radius: 10px; }
+.form { overflow-y: auto; }
+button, input { font: inherit; color: inherit; border-radius: 8px; border: 1px solid #333338; background: #222225; padding: 6px 8px; }
+button { cursor: pointer; transition: background .12s, border-color .12s; }
+button:hover:not(:disabled) { background: #2c2c31; }
+button:disabled { opacity: .4; cursor: default; }
+button:focus-visible, input:focus { outline: 1px solid #bdbdc2; }
+.segment { display: flex; flex-wrap: wrap; gap: 6px; flex-shrink: 0; }
+.segment button { flex: 1 0 auto; }
+.segment button.on { background: #3a3a40; border-color: #bdbdc2; }
+label { font-weight: 700; margin-top: 4px; }
+.seed { display: flex; gap: 8px; }
+.seed input { flex: 1; min-width: 0; background: #141416; }
+.drop { position: relative; flex-shrink: 0; height: clamp(150px, 34vh, 260px); display: grid; place-items: center; background: #1c1c1e; border: 1px dashed #3b3b40; border-radius: 12px; cursor: pointer; text-align: center; color: #8b8b96; }
+.drop.filled { border-style: solid; }
+.drop img { width: 100%; height: 100%; object-fit: contain; padding: 10px; position: absolute; inset: 0; }
+.drop p { padding: 10px; }
+.drop small { display: block; color: #66666d; }
+.clear { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 13px; padding: 0; }
+.primary { flex-shrink: 0; height: 44px; margin-top: 6px; font-size: 14px; font-weight: 700; background: #e5e5e7; color: #111; border: 0; }
+.primary:hover:not(:disabled) { background: #fff; }
+.hint { color: #7a7a85; }
+.note { color: #d0c090; }
+.viewer { position: relative; min-height: 0; background: radial-gradient(circle at 50% 40%, #25252a, #121214 75%); border: 1px solid #2d2d32; border-radius: 10px; overflow: hidden; }
+.canvas { position: absolute; inset: 0; }
+.canvas canvas { display: block; }
+.overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; color: #8b8b96; text-align: center; pointer-events: none; }
+.overlay.bad, small.error { color: #ff8f8f; }
+.viewer-bar { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #7a7a85; }
+.jobs header { display: flex; justify-content: space-between; align-items: center; }
+.jobs h2 { font-size: 15px; }
+.jobs ul { flex: 1; min-height: 0; overflow-y: auto; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.jobs li { display: flex; gap: 10px; padding: 6px; border: 1px solid #2d2d32; border-radius: 8px; background: #1c1c1e; cursor: pointer; flex-shrink: 0; }
+.jobs li:hover { background: #242428; }
+.jobs li.on { border-color: #bdbdc2; background: #2b2b33; }
+.jobs li.empty { justify-content: center; color: #66666d; cursor: default; }
+.jobs li img, .jobs .thumb { width: 44px; height: 44px; object-fit: contain; background: #101012; border-radius: 6px; flex-shrink: 0; }
+.jobs li div { min-width: 0; flex: 1; }
+.jobs strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.jobs small { display: block; color: #9a9aa6; }
+.jobs small.done { color: #8fd19e; }
+.jobs small.queued { color: #e0b45c; }
+.jobs small.error { color: #ff8f8f; }
+progress { width: 100%; height: 4px; display: block; accent-color: #e5e5e7; }
+footer { display: flex; flex-direction: column; gap: 6px; color: #8b8b96; }
+footer button { color: #e5e5e7; }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: #3a3a40; border-radius: 4px; }
+@media (max-width: 760px) { main { grid-template-columns: 240px minmax(0, 1fr); } .jobs { grid-column: 1 / -1; max-height: 34vh; } }

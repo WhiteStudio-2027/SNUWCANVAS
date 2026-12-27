@@ -23,6 +23,11 @@
 221 RCDATA "assets/fonts/NotoSansKR-OFL.txt"
 222 RCDATA "assets/fonts/GoogleSansCode-OFL.txt"
 223 RCDATA "src/native/third_party/json-LICENSE.MIT"
+240 RCDATA ".build/ui/index.html"
+241 RCDATA ".build/ui/app.js"
+242 RCDATA ".build/ui/app.css"
+243 RCDATA "ui/THIRD_PARTY.txt"
+244 RCDATA ".build/ui/WebView2Loader.dll"
 1 VERSIONINFO
 FILEVERSION SNUW_FILEVERSION
 PRODUCTVERSION SNUW_FILEVERSION

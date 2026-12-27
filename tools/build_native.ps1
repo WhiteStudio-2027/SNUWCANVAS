@@ -35,11 +35,18 @@ $rcHeader = '#define SNUW_FILEVERSION ' + $numeric.Replace('.', ',') + "`n" + '#
 [System.IO.File]::WriteAllText((Join-Path $clientRoot '.build/version.rc.h'), $rcHeader, [System.Text.UTF8Encoding]::new($false))
 $windowsManifest = (Get-Content -LiteralPath (Join-Path $clientRoot 'src/native/windows.manifest') -Raw -Encoding UTF8).Replace('@APP_VERSION@', $numeric)
 [System.IO.File]::WriteAllText((Join-Path $clientRoot '.build/windows.manifest'), $windowsManifest, [System.Text.UTF8Encoding]::new($false))
+# React UI (ui/) and the WebView2 SDK are embedded into the EXE.
+$webViewSdk = Join-Path $env:USERPROFILE '.nuget\packages\microsoft.web.webview2\1.0.4022.49\build\native'
+if (-not (Test-Path -LiteralPath (Join-Path $webViewSdk 'include\WebView2.h'))) { throw 'WebView2 SDK 1.0.4022.49 not found in the NuGet cache.' }
+if (-not (Test-Path -LiteralPath (Join-Path $clientRoot 'ui\node_modules'))) { throw 'Run "npm ci" in the ui folder first.' }
+& npm.cmd --prefix (Join-Path $clientRoot 'ui') run build
+if ($LASTEXITCODE -ne 0) { throw 'UI build failed' }
+Copy-Item -LiteralPath (Join-Path $webViewSdk 'x64\WebView2Loader.dll') -Destination (Join-Path $clientRoot '.build\ui\WebView2Loader.dll') -Force
 & $resourceCompiler -I . src/native/resources.rc -O coff -o .build/resources.o
 if ($LASTEXITCODE -ne 0) { throw 'Native resource build failed' }
 [string[]]$flavor = @()
 if ($CustomServer) { $flavor = @('-DSNUW_CUSTOM_SERVER=1') }
-& $compiler @flavor -std=c++20 -O2 -DNDEBUG -municode -mwindows -static -static-libgcc -static-libstdc++ -finput-charset=UTF-8 -I src/native src/native/main.cpp src/native/app.cpp .build/resources.o -o .build/SNUWCANVAS.next.exe -ld2d1 -ld3d11 -ldxgi -ldwrite -lwindowscodecs -lwinhttp -lole32 -loleaut32 -lshell32 -luuid -lcomctl32 -lcomdlg32 -ldwmapi -luxtheme -lgdi32 -luser32 -lshlwapi -lcrypt32 -ladvapi32 -lbcrypt -lversion
+& $compiler @flavor -std=c++20 -O2 -DNDEBUG -municode -mwindows -static -static-libgcc -static-libstdc++ -finput-charset=UTF-8 -I src/native -I (Join-Path $webViewSdk 'include') src/native/main.cpp src/native/app.cpp .build/resources.o -o .build/SNUWCANVAS.next.exe -ld2d1 -ld3d11 -ldxgi -ldwrite -lwindowscodecs -lwinhttp -lole32 -loleaut32 -lshell32 -luuid -lcomctl32 -lcomdlg32 -ldwmapi -luxtheme -lgdi32 -luser32 -lshlwapi -lcrypt32 -ladvapi32 -lbcrypt -lversion
 if ($LASTEXITCODE -ne 0) { throw 'Native C++ build failed' }
 Write-Output 'Native EXE compiled.'
 if ($BuildOnly) { Write-Output (Join-Path $clientRoot '.build/SNUWCANVAS.next.exe'); return }

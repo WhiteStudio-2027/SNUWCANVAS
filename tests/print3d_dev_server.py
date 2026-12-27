@@ -13,10 +13,17 @@ from fastapi import FastAPI
 from snuwserver import print3d_api
 with patch('snuwserver.key_policy.allowed_modes',lambda key,path:['standard']),patch('snuwserver.content_guard.check_safe_image',AsyncMock()):
     app=FastAPI()
+    last_job={'body':b''}
     @app.middleware('http')
     async def require_key(request,call_next):
         from fastapi.responses import JSONResponse
         if request.headers.get('X-API-Key')!='print3d-test-key':return JSONResponse({'detail':'Unauthorized'},401)
+        # 생성 화면 시험: 요청 본문만 기록하고 실제 생성은 하지 않는다.
+        if request.method=='POST' and request.url.path=='/jobs':
+            last_job['body']=await request.body();return JSONResponse({'detail':'test server'},503)
+        if request.url.path=='/test/last-job':
+            from fastapi.responses import PlainTextResponse
+            return PlainTextResponse(last_job['body'].decode('utf-8','replace'))
         return await call_next(request)
     print3d_api.install(app,SimpleNamespace(gpu_lock=asyncio.Lock()),None)
     uvicorn.run(app,host='127.0.0.1',port=port,log_level='warning')

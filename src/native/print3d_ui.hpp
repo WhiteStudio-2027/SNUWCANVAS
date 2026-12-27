@@ -37,7 +37,7 @@ void printDownload(const std::string& id){if(printDownloading.count(id))return;p
  std::thread([this,api,key,id,folder]{bool ok=false;try{fs::create_directories(folder);if(!fs::exists(folder/L"input.png")){auto img=request("GET",joinUrl(api,"/print3d/jobs/"+id+"/image"),key,"","application/json",&syncStop,32<<20,60000);if(img.code==200)atomicWrite(folder/L"input.png",img.data);}
   auto model=request("GET",joinUrl(api,"/print3d/jobs/"+id+"/model"),key,"","application/json",&syncStop,size_t(512)<<20,300000);if(model.code==200&&model.data.size()>20&&model.data.compare(0,4,"glTF")==0){auto tmp=folder/L"model.glb.part";{std::ofstream out(fs::path(extendedWindowsPath(tmp)),std::ios::binary);out.write(model.data.data(),std::streamsize(model.data.size()));}std::error_code ec;fs::rename(fs::path(extendedWindowsPath(tmp)),fs::path(extendedWindowsPath(folder/L"model.glb")),ec);ok=!ec;}}catch(const std::exception&){}
   printPost([this,id,ok]{printDownloading.erase(id);if(ok){printLocal.insert(id);printThumbs.erase(id);printEnsureMesh();}if(hwnd)InvalidateRect(hwnd,nullptr,FALSE);});syncWorkers--;}).detach();}
-void printEnsureMesh(){if(printSelected.empty()||printLoadingMesh||printMeshJob==printSelected||!printLocal.count(printSelected))return;auto id=printSelected;auto file=printFolder(id)/L"model.glb";printLoadingMesh=true;syncWorkers++;
+void printEnsureMesh(){if(webShown||printSelected.empty()||printLoadingMesh||printMeshJob==printSelected||!printLocal.count(printSelected))return;auto id=printSelected;auto file=printFolder(id)/L"model.glb";printLoadingMesh=true;syncWorkers++;
  std::thread([this,id,file]{std::shared_ptr<Mesh3D> mesh;std::string error;try{auto bytes=readFile(fs::path(extendedWindowsPath(file)));auto m=std::make_shared<Mesh3D>();if(loadGlb(bytes,*m,error))mesh=m;}catch(const std::exception& e){error=e.what();}
   printPost([this,id,mesh,error]{printLoadingMesh=false;printMeshJob=id;printMesh=mesh;if(!mesh&&!error.empty())printNote=wide(error);printYaw=.6f;printPitch=.25f;printZoom=1.f;printViewDirty=true;printViewBitmap.Reset();if(id!=printSelected)printEnsureMesh();if(hwnd)InvalidateRect(hwnd,nullptr,FALSE);});syncWorkers--;}).detach();}
 void printSelect(const std::string& id){if(id==printSelected)return;printSelected=id;printViewDirty=true;printViewBitmap.Reset();printMesh.reset();printMeshJob.clear();printEnsureMesh();if(hwnd)InvalidateRect(hwnd,nullptr,FALSE);}
@@ -79,7 +79,7 @@ void print3dPage(Rect c){
  y+=settings.h+12;
  // 만들기
  {bool busy=printSubmitting;bool ready=!printInput.empty()&&!busy;Rect go{x,y,w,44};button(go,busy?L"보내는 중…":L"3D 모델 만들기",[this]{printSubmit();},true,ready,14);y+=54;
-  std::wstring estimate=printDetail()==512?L"예상 시간: 약 2분 (RTX 3060 기준)":printDetail()==1024?L"예상 시간: 약 7분 (RTX 3060 기준)":L"예상 시간: 10분 이상 (RTX 3060 기준)";label(estimate,{x+4,y,w-8,20},false,0x7a7a85,11);y+=22;
+  std::wstring estimate=printDetail()==512?L"예상 시간: 약 5분 (RTX 3060 기준)":printDetail()==1024?L"예상 시간: 약 5분 (RTX 3060 기준)":L"예상 시간: 10분 이상 (RTX 3060 기준)";label(estimate,{x+4,y,w-8,20},false,0x7a7a85,11);y+=22;
   size_t waiting=0;for(auto& j:printJobs)if(j.state=="queued"||j.state=="running")waiting++;if(waiting)label(L"진행 중인 작업 "+std::to_wstring(waiting)+L"개 · 한 번에 하나씩 처리합니다",{x+4,y,w-8,20},false,0xb0b0b7,11);y+=22;
   if(!printNote.empty())label(printNote,{x+4,y,w-8,40},false,0xd0c090,11);}
 }

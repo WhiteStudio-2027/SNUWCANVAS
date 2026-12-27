@@ -130,7 +130,7 @@ inline void beforeDeviceRequest(const std::string& url,const std::string& key){
  auto& active=deviceRegistrationActive;auto& ready=deviceRegistrationReady();
  if(active||!deviceIdentity||key.empty())return;Url parts(url);auto path=utf8(parts.path);
  for(auto publicRoute:{"/api/version","/api/legal","/api/devices/register","/api/auth/signup","/api/auth/login","/api/auth/refresh","/api/access/challenge","/api/access/unlock"})if(path.ends_with(publicRoute))return;
- bool api=false;size_t prefix=std::string::npos;for(auto route:{"/api/","/jobs","/generate","/prompt","/sessions","/images","/learning","/auth/info","/capabilities"}){auto pos=path.find(route);if(pos!=std::string::npos&&(prefix==std::string::npos||pos<prefix)){api=true;prefix=pos;}}if(!api)return;
+ bool api=false;size_t prefix=std::string::npos;for(auto route:{"/api/","/print3d/","/jobs","/generate","/prompt","/sessions","/images","/learning","/auth/info","/capabilities"}){auto pos=path.find(route);if(pos!=std::string::npos&&(prefix==std::string::npos||pos<prefix)){api=true;prefix=pos;}}if(!api)return;
  auto scheme=parts.secure?"https://":"http://";auto base=std::string(scheme)+(utf8(parts.host).find(':')!=std::string::npos?"["+utf8(parts.host)+"]":utf8(parts.host))+":"+std::to_string(parts.port)+path.substr(0,prefix);auto cache=base+"|"+(key==accountCredential&&accountSession?accountSession->registrationScope():sha256(key));
  std::lock_guard lock(deviceRegistrationMutex);if(ready.contains(cache)&&ready[cache]>std::chrono::steady_clock::now())return;
  struct Reset{bool& value;~Reset(){value=false;}}reset{active};active=true;
