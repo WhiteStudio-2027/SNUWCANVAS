@@ -2,9 +2,20 @@
 int detailSection=0;
 void removeSelectedBackground(){
  if(welcome||repairActive||auditionRunning||promptComposing)throw std::runtime_error("현재 작업을 마친 뒤 배경을 제거하세요.");
- save();if(selected.empty()||!localImageVisible(store->settings,selected))throw std::runtime_error("현재 계정의 갤러리 이미지를 선택하세요.");
+ save();if(selected.empty())throw std::runtime_error("현재 계정의 갤러리 이미지를 선택하세요.");
+ std::string sourceHash;
+ if(!localImageVisible(store->settings,selected)){
+  auto bindings=store->state.value("_gallery_migrations",json::array());
+  auto allowed=migrationGalleryFiles(bindings,store->workspaceScope,store->active,hardcore());
+  auto legacy=allowed.find(selected);if(legacy==allowed.end())throw std::runtime_error("현재 계정·채널에 연결된 이미지를 선택하세요.");
+  for(auto& binding:bindings)if(migrationSamePath(legacy->second,wide(str(binding,"target")))){
+   auto row=migrationRecord(legacy->second,store->workspaceScope,store->active,binding);
+   for(auto& entry:row["entries"])if(migrationSamePath(selected,legacy->second/fs::path(wide(str(entry,"target")))))sourceHash=str(entry,"sha256");
+  }
+  if(sourceHash.empty())throw std::runtime_error("과거 이미지의 연결 기록을 확인하세요.");
+ }
  if(!hardcore()&&imageIsHardcore(store->settings,selected))throw std::runtime_error("현재 모드에서 처리할 수 없는 이미지입니다.");
- auto cfg=store->settings,state=store->state;cfg["_remove_background"]=true;cfg["background_source"]=utf8(selected.wstring());cfg["count"]="1";cfg["seed"]="-1";
+ auto cfg=store->settings,state=store->state;cfg["_remove_background"]=true;cfg["background_source"]=utf8(selected.wstring());cfg["_background_source_sha256"]=sourceHash;cfg["count"]="1";cfg["seed"]="-1";
  try{auto seed=imageRecordedSeed(json::parse(readReferenceBytes(imageMetadataPath(selected),4*1024*1024)));if(seed)cfg["seed"]=*seed;}catch(...){}
  cfg["channel_id"]=store->active;cfg["channel_name"]=str(store->current(),"name");cfg["creator_name"]=str(accountProfile,"nickname",str(accountProfile,"email","User"));
  auto folderKey=projectFolder(store->doc,store->current());for(auto& folder:store->doc["folders"])if(str(folder,"id")==folderKey)cfg["folder_name"]=str(folder,"name");state.erase("_entity_expectations");
